@@ -39,7 +39,7 @@ All sources are free and require no API key. Responses are cached in-memory to r
 ## Run Locally
 
 ```bash
-git clone <your-repo>
+git clone https://github.com/raihan-rifat07/IslamicAPI.git
 cd IslamicAPI
 npm install
 npm start
