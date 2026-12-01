@@ -21,6 +21,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,900;1,400;1,700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@300;400;500&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+<link rel="stylesheet" href="/vendor/sileo-toast.css" />
+<link rel="stylesheet" href="/vendor/gooey-search-tabs.css" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:80px}
@@ -186,6 +188,21 @@ kbd{display:inline-flex;align-items:center;height:22px;min-width:22px;padding:0 
 .toast{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--ink);color:var(--cream);border-radius:var(--r-full);font-size:0.8125rem;font-weight:500;box-shadow:var(--shadow-float);animation:toastIn var(--dur-slow) var(--ease-spring);max-width:92vw;will-change:transform,opacity}
 .toast i{font-size:0.9375rem}
 @keyframes toastIn{from{opacity:0;transform:translate3d(0,14px,0) scale(0.94)}to{opacity:1;transform:translate3d(0,0,0)}}
+
+/* Gooey search tabs (topbar) — themed from the app's own variables so
+   light/dark follow the theme toggle. */
+#gooeySearchMount{
+--gst-bg:var(--cream);
+--gst-text:var(--ink-2);
+--gst-input-text:var(--ink);
+--gst-placeholder:var(--muted);
+--gst-shadow:var(--shadow-card);
+--gst-hover:var(--cream-2);
+--gst-focus-ring:var(--gold-soft);
+--gst-tab-indicator-bg:var(--ink);
+--gst-tab-active-text:var(--cream);
+--gst-bridge-bg:var(--cream);
+}
 
 /* Read progress */
 .read-progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:60;background:transparent;pointer-events:none}
@@ -650,6 +667,7 @@ body{padding-bottom:calc(var(--mobile-nav-h) + 32px + env(safe-area-inset-bottom
 </div>
 </div>
 <div class="topbar-actions">
+<div id="gooeySearchMount"></div>
 <button type="button" class="btn btn-ghost btn-sm" id="cmdkOpen" aria-label="Search"><i class="bi bi-search"></i><span>Search</span><kbd>⌘K</kbd></button>
 <button type="button" class="btn btn-ghost btn-icon theme-toggle" aria-label="Toggle theme"><i class="bi bi-moon-stars"></i><i class="bi bi-sun"></i></button>
 <a class="btn btn-ghost btn-icon" href="#docs/introduction" aria-label="Documentation"><i class="bi bi-code-slash"></i></a>
@@ -1523,6 +1541,8 @@ print(r.json()["data"]["arabic"])</div></div>
 <div class="toast-wrap" id="toastWrap"></div>
 <div class="read-progress"><div class="read-progress-bar" id="readProgress"></div></div>
 
+<script src="/vendor/sileo-toast.js"></script>
+<script src="/vendor/gooey-search-tabs.js"></script>
 <script>
 "use strict";
 const $ = (s, r) => (r || document).querySelector(s);
@@ -1640,9 +1660,17 @@ queueIndex: 0,
 
 let currentMode = "app";
 
+let gooeySearch = null;
+
+function syncLibThemes(t) {
+try { if (window.sileo) sileo.init({ theme: t }); } catch (_) {}
+try { if (gooeySearch) gooeySearch.setTheme(t); } catch (_) {}
+}
+
 function applyTheme(t) {
 document.documentElement.setAttribute("data-theme", t);
 safeStorageSet(STORAGE.theme, t);
+syncLibThemes(t);
 }
 
 function initTheme() {
@@ -1662,7 +1690,19 @@ applyTheme(cur === "dark" ? "light" : "dark");
 });
 }
 
+// All app toasts go through sileo (public/vendor/sileo-toast.js).
+// Same call signature as the old bottom pill, so every existing call
+// site works unchanged. Unique id per toast: sileo defaults every id
+// to 'sileo-default', which would update-in-place instead of stacking.
+let toastSeq = 0;
 function toast(msg, kind) {
+if (window.sileo) {
+const opts = { title: msg, id: "islamicapi-toast-" + (++toastSeq) + "-" + Date.now() };
+if (kind === "error") sileo.error(opts);
+else if (kind === "success") sileo.success(opts);
+else sileo.info(opts);
+return;
+}
 const el = document.createElement("div");
 el.className = "toast";
 const ic = kind === "error" ? "bi-x-circle" : kind === "success" ? "bi-check-circle" : "bi-info-circle";
@@ -1718,6 +1758,7 @@ $$(".view").forEach(v => v.classList.remove("active"));
 const target = $("#view-" + name);
 if (target) target.classList.add("active");
 $$("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+if (gooeySearch && gooeySearch.getActiveTab() !== name) gooeySearch.setActiveTab(name);
 const t1 = $("#topbarTitle"); if (t1) t1.textContent = VIEW_META[name].title;
 const t2 = $("#topbarSub"); if (t2) t2.textContent = VIEW_META[name].sub;
 try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (_) { window.scrollTo(0, 0); }
@@ -1792,7 +1833,21 @@ state.surahs = d.surahs || [];
 renderSurahGrid(state.surahs);
 } catch (e) {
 $("#surahGrid").innerHTML = emptyState("Could not load surah list", "Please try again in a moment.");
+toast("Could not load surah list", "error");
 }
+}
+
+function filterSurahGrid(q) {
+const query = (q || "").trim().toLowerCase();
+if (!query) { renderSurahGrid(state.surahs); return state.surahs; }
+const list = state.surahs.filter(s =>
+s.englishName.toLowerCase().includes(query) ||
+s.englishNameTranslation.toLowerCase().includes(query) ||
+(s.name || "").includes((q || "").trim()) ||
+String(s.number) === query
+);
+renderSurahGrid(list);
+return list;
 }
 
 function renderSurahGrid(list) {
@@ -1817,17 +1872,9 @@ card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") 
 }
 
 function bindSurahSearch() {
-$("#surahSearch").addEventListener("input", e => {
-const raw = e.target.value.trim();
-const q = raw.toLowerCase();
-if (!q) return renderSurahGrid(state.surahs);
-renderSurahGrid(state.surahs.filter(s =>
-s.englishName.toLowerCase().includes(q) ||
-s.englishNameTranslation.toLowerCase().includes(q) ||
-(s.name || "").includes(raw) ||
-String(s.number) === q
-));
-});
+const input = $("#surahSearch");
+if (!input) return;
+input.addEventListener("input", e => filterSurahGrid(e.target.value));
 }
 
 async function loadReciters() {
@@ -1870,6 +1917,7 @@ renderAyahs(d.ayahs);
 safeStorageSet(STORAGE.lastRead, JSON.stringify({ number: d.number, name: d.englishName, at: Date.now() }));
 } catch (e) {
 $("#ayahList").innerHTML = emptyState("Could not load this surah", "Please try again in a moment.");
+toast("Could not load this surah", "error");
 }
 }
 
@@ -2205,14 +2253,16 @@ api("/prayer/timings?lat=" + lat + "&lon=" + lon),
 api("/prayer/qibla?lat=" + lat + "&lon=" + lon).catch(() => null)
 ]);
 renderPrayer(t, q);
-} catch (e) { $("#prayerContent").innerHTML = emptyState("Could not fetch prayer times", "Please try again."); }
+toast("Prayer times loaded", "success");
+} catch (e) { $("#prayerContent").innerHTML = emptyState("Could not fetch prayer times", "Please try again."); toast("Could not fetch prayer times", "error"); }
 }
 async function fetchPrayerByCity(city, country) {
 $("#prayerContent").innerHTML = '<div class="skeleton skeleton-ayah"></div><div class="skeleton skeleton-ayah"></div>';
 try {
 const d = await api("/prayer/timingsByCity?city=" + encodeURIComponent(city) + "&country=" + encodeURIComponent(country));
 renderPrayer(d, null);
-} catch (e) { $("#prayerContent").innerHTML = emptyState("City not found", "Check the spelling and try again."); }
+toast("Prayer times for " + city, "success");
+} catch (e) { $("#prayerContent").innerHTML = emptyState("City not found", "Check the spelling and try again."); toast("City not found", "error"); }
 }
 
 function bindPrayer() {
@@ -2274,9 +2324,10 @@ if (!state.currentBook) return toast("Select a collection first");
 $("#hadithDisplay").innerHTML = '<div class="skeleton skeleton-ayah"></div>';
 try {
 const d = await api("/hadith/" + state.currentBook + "/search?q=" + encodeURIComponent(q) + "&limit=20");
-if (!d.hadiths || !d.hadiths.length) { $("#hadithDisplay").innerHTML = emptyState("No matches", "Nothing in this book matched “" + q + "”."); return; }
+if (!d.hadiths || !d.hadiths.length) { $("#hadithDisplay").innerHTML = emptyState("No matches", "Nothing in this book matched “" + q + "”."); toast("No matches in this book", "error"); return; }
 renderHadithList(d.hadiths, d.total + " match" + (d.total === 1 ? "" : "es") + " for “" + q + "”");
-} catch (e) { $("#hadithDisplay").innerHTML = emptyState("Search failed", "Please try again."); }
+toast(d.total + " match" + (d.total === 1 ? "" : "es") + " for “" + q + "”", "success");
+} catch (e) { $("#hadithDisplay").innerHTML = emptyState("Search failed", "Please try again."); toast("Hadith search failed", "error"); }
 }
 async function fetchHadithSection(num) {
 if (!state.currentBook) return;
@@ -2703,6 +2754,103 @@ if (e.key === "Enter") { e.preventDefault(); activateCmdk(cmdkActive); }
 });
 }
 
+async function filterNames(q) {
+if (!$("#namesGrid").dataset.loaded) await loadNames();
+const query = (q || "").trim().toLowerCase();
+let visible = 0;
+$$(".name-tile", $("#namesGrid")).forEach(t => {
+const show = !query || t.textContent.toLowerCase().includes(query);
+t.style.display = show ? "" : "none";
+if (show) visible++;
+});
+return visible;
+}
+
+async function filterDuas(q) {
+if (!$$(".dua-card", $("#duaList")).length) await loadDuaList("");
+const query = (q || "").trim().toLowerCase();
+let visible = 0;
+$$(".dua-card", $("#duaList")).forEach(c => {
+const show = !query || c.textContent.toLowerCase().includes(query);
+c.style.display = show ? "" : "none";
+if (show) visible++;
+});
+return visible;
+}
+
+// Gooey search tabs (public/vendor/gooey-search-tabs.js) mounted in the
+// topbar. Tabs are the app's real sections; search fires the real search
+// for the active section.
+const GST_TABS = [
+{ label: "Quran", value: "quran" },
+{ label: "Prayer", value: "prayer" },
+{ label: "Hadith", value: "hadith" },
+{ label: "Names", value: "names" },
+{ label: "Dua", value: "dua" },
+];
+
+async function runGooeySearch(value) {
+const q = (value || "").trim();
+const tab = gooeySearch ? gooeySearch.getActiveTab() : "quran";
+if (!q) { if (tab === "hadith") toast("Type something to search", "error"); return; }
+if (tab === "quran") {
+setMode("app"); switchView("quran");
+const list = filterSurahGrid(q);
+if (list.length) toast(list.length + " surah" + (list.length === 1 ? "" : "s") + " match “" + q + "”", "success");
+else toast("No surahs match “" + q + "”", "error");
+} else if (tab === "hadith") {
+setMode("app"); switchView("hadith");
+fetchHadithSearch(q);
+} else if (tab === "prayer") {
+setMode("app"); switchView("prayer");
+const parts = q.split(",").map(s => s.trim()).filter(Boolean);
+const city = parts[0] || q;
+const country = parts[1] || $("#countryInput").value.trim() || "Bangladesh";
+$("#cityInput").value = city;
+$("#countryInput").value = country;
+fetchPrayerByCity(city, country);
+} else if (tab === "names") {
+setMode("app"); switchView("names");
+const n = await filterNames(q);
+if (n) toast(n + " name" + (n === 1 ? "" : "s") + " match “" + q + "”", "success");
+else toast("No names match “" + q + "”", "error");
+} else if (tab === "dua") {
+setMode("app"); switchView("dua");
+const n = await filterDuas(q);
+if (n) toast(n + " dua" + (n === 1 ? "" : "s") + " match “" + q + "”", "success");
+else toast("No duas match “" + q + "”", "error");
+}
+}
+
+function runGooeyLiveFilter(value) {
+const tab = gooeySearch ? gooeySearch.getActiveTab() : "quran";
+if (tab === "quran") filterSurahGrid(value);
+else if (tab === "names") filterNames(value);
+else if (tab === "dua") filterDuas(value);
+}
+
+function initGooeySearch() {
+const mount = $("#gooeySearchMount");
+if (!mount || !window.GooeySearchTabs) return;
+gooeySearch = GooeySearchTabs.mount("#gooeySearchMount", {
+tabs: GST_TABS,
+placeholder: "Search surahs, hadith, duas…",
+preset: "smooth",
+gooey: true,
+gooeyIntensity: 0.5,
+theme: document.documentElement.getAttribute("data-theme") || "light",
+searchPosition: "left",
+onTabChange: (value) => {
+if (!VIEW_META[value]) return;
+setMode("app");
+switchView(value);
+try { history.replaceState(null, "", "#" + value); } catch (_) {}
+},
+onSearch: (value) => runGooeySearch(value),
+onChange: (value) => runGooeyLiveFilter(value),
+});
+}
+
 function initReadProgress() {
 const readProgressBar = $("#readProgress");
 if (!readProgressBar) return;
@@ -2736,6 +2884,9 @@ runInitStep("route", route);
 
 runInitStep("theme", initTheme);
 runInitStep("theme toggles", bindThemeToggles);
+runInitStep("sileo toasts", () => {
+if (window.sileo) sileo.init({ position: "bottom-center", theme: document.documentElement.getAttribute("data-theme") || "light" });
+});
 runInitStep("footer year", initFooterYear);
 runInitStep("read progress", initReadProgress);
 
@@ -2747,6 +2898,7 @@ runInitStep("try panels", initTryPanels);
 runInitStep("docs nav filter", initDocsNavFilter);
 runInitStep("docs mobile toggle", initDocsMobileToggle);
 runInitStep("command palette", initCmdk);
+runInitStep("gooey search", initGooeySearch);
 
 runInitStep("surah search", bindSurahSearch);
 runInitStep("reciter select", bindReciterSelect);
