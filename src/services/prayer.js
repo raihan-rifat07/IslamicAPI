@@ -39,9 +39,7 @@ function formatTimings(timings) {
   return clean;
 }
 
-async function getTimings(lat, lon, opts) {
-  const options = opts || {};
-  const date    = options.date || formatDateNow();
+async function fetchTimings(lat, lon, options, date) {
   const params  = new URLSearchParams({
     latitude:  lat,
     longitude: lon,
@@ -63,6 +61,27 @@ async function getTimings(lat, lon, opts) {
   };
 }
 
+async function getTimings(lat, lon, opts) {
+  const options = opts || {};
+  // The request date must be the LOCATION's date, not the server's:
+  // an explicit date or timezone wins; otherwise fetch once, read
+  // meta.timezone from AlAdhan, and re-fetch if the location's date
+  // differs from the server's date (e.g. server UTC 19:00 = Dhaka 01:00
+  // next day — without this the WRONG DAY's timings come back).
+  const date = options.date
+    || (isValidTimezone(options.timezone) ? formatDateInTimezone(options.timezone) : formatDateNow());
+  const result = await fetchTimings(lat, lon, options, date);
+  if (!result) return null;
+  if (!options.date && !options.timezone && isValidTimezone(result.timezone)) {
+    const locDate = formatDateInTimezone(result.timezone);
+    if (locDate !== date) {
+      const corrected = await fetchTimings(lat, lon, options, locDate);
+      if (corrected) return corrected;
+    }
+  }
+  return result;
+}
+
 async function getTimingsByCity(city, country, opts) {
   const options = opts || {};
   const params  = new URLSearchParams({
@@ -71,7 +90,11 @@ async function getTimingsByCity(city, country, opts) {
     method: options.method != null ? options.method : 3,
     school: options.school != null ? options.school : 0,
   });
-  if (options.date) params.set("date", options.date);
+  // No date param => AlAdhan already returns the city's own today, so
+  // there is no server-date bug here; an explicit date or timezone wins.
+  const date = options.date
+    || (isValidTimezone(options.timezone) ? formatDateInTimezone(options.timezone) : null);
+  if (date) params.set("date", date);
 
   const { data } = await http.get(`${BASE}/timingsByCity?${params}`);
   const d = data?.data;
@@ -88,7 +111,10 @@ async function getTimingsByCity(city, country, opts) {
 
 async function getTimingsByAddress(address, opts) {
   const options = opts || {};
-  const date    = options.date || formatDateNow();
+  // Same location-date correction as getTimings(): the path date must be
+  // the address's date, not the server's.
+  const date = options.date
+    || (isValidTimezone(options.timezone) ? formatDateInTimezone(options.timezone) : formatDateNow());
   const params  = new URLSearchParams({
     address,
     method: options.method != null ? options.method : 3,
@@ -99,6 +125,32 @@ async function getTimingsByAddress(address, opts) {
   const d = data?.data;
   if (!d) return null;
 
+  const result = {
+    address,
+    date: { gregorian: d.date?.gregorian?.date, hijri: formatHijri(d.date?.hijri) },
+    timings:  formatTimings(d.timings),
+    method:   d.meta?.method?.name || null,
+    timezone: d.meta?.timezone || null,
+  };
+  if (!options.date && !options.timezone && isValidTimezone(result.timezone)) {
+    const locDate = formatDateInTimezone(result.timezone);
+    if (locDate !== date) {
+      const corrected = await fetchTimingsByAddress(address, options, locDate);
+      if (corrected) return corrected;
+    }
+  }
+  return result;
+}
+
+async function fetchTimingsByAddress(address, options, date) {
+  const params = new URLSearchParams({
+    address,
+    method: options.method != null ? options.method : 3,
+    school: options.school != null ? options.school : 0,
+  });
+  const { data } = await http.get(`${BASE}/timingsByAddress/${date}?${params}`);
+  const d = data?.data;
+  if (!d) return null;
   return {
     address,
     date: { gregorian: d.date?.gregorian?.date, hijri: formatHijri(d.date?.hijri) },
@@ -150,12 +202,17 @@ async function getHijriCalendar(lat, lon, year, month, opts) {
 const NEXT_ORDER = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
 
 // Next prayer from today's timings, with a countdown in minutes.
+// "Now" is computed in the LOCATION's timezone (AlAdhan meta.timezone),
+// never the server's local clock — on a UTC server a Dhaka user would
+// otherwise get the wrong next prayer for most of the day.
 async function getNextPrayer(lat, lon, opts) {
-  const today = await getTimings(lat, lon, opts);
+  const options = opts || {};
+  const today = await getTimings(lat, lon, options);
   if (!today?.timings) return null;
 
-  const now = new Date();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const tz = isValidTimezone(options.timezone) ? options.timezone
+    : (isValidTimezone(today.timezone) ? today.timezone : null);
+  const nowMin = tz ? minutesInTimezone(tz) : new Date().getHours() * 60 + new Date().getMinutes();
   for (const name of NEXT_ORDER) {
     const v = today.timings[name];
     if (!v) continue;
@@ -189,8 +246,39 @@ function formatDateNow() {
   return `${dd}-${mm}-${now.getFullYear()}`;
 }
 
-async function gregorianToHijri(date) {
-  const d = date || formatDateNow();
+// Location-timezone helpers (Intl, no extra dependency). A bad timezone
+// string throws RangeError from Intl, so every caller validates first
+// with isValidTimezone().
+function isValidTimezone(tz) {
+  if (typeof tz !== "string" || !tz) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function formatDateInTimezone(tz, date) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz, day: "2-digit", month: "2-digit", year: "numeric",
+  }).formatToParts(date || new Date());
+  const get = (t) => parts.find((p) => p.type === t).value;
+  return `${get("day")}-${get("month")}-${get("year")}`;
+}
+
+function minutesInTimezone(tz, date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, hour: "numeric", minute: "numeric", hourCycle: "h23",
+  }).formatToParts(date || new Date());
+  const get = (t) => Number(parts.find((p) => p.type === t).value);
+  return get("hour") * 60 + get("minute");
+}
+
+async function gregorianToHijri(date, timezone) {
+  // No date + a timezone => "today" in that timezone, not the server's.
+  const d = date
+    || (isValidTimezone(timezone) ? formatDateInTimezone(timezone) : formatDateNow());
   const cacheable = await cachedGet(`${BASE}/gToH/${d}`, DAY);
   return formatHijri(cacheable?.data?.hijri);
 }
@@ -223,4 +311,7 @@ module.exports = {
   listMethods,
   listSchools,
   formatDateNow,
+  isValidTimezone,
+  formatDateInTimezone,
+  minutesInTimezone,
 };

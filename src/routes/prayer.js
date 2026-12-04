@@ -42,15 +42,26 @@ function checkDateParam(req, res) {
   return true;
 }
 
+// Optional ?timezone= (IANA name, e.g. Asia/Dhaka): the date / "now" are
+// derived in that timezone instead of the server's local time.
+function checkTimezoneParam(req, res) {
+  if (req.query.timezone && !prayer.isValidTimezone(req.query.timezone)) {
+    respondError(res, 400, "INVALID_TIMEZONE", "Timezone must be a valid IANA timezone, e.g. 'Asia/Dhaka'.");
+    return false;
+  }
+  return true;
+}
+
 router.get("/timings", async (req, res) => {
   try {
     const coords = parseCoords(req);
     if (!coords) return badCoords(res);
     if (!checkDateParam(req, res)) return;
+    if (!checkTimezoneParam(req, res)) return;
     const ms = parseMethodSchool(req.query);
     if (ms.error) return respondError(res, 400, ms.error, "Check 'method' (0-23) and 'school' (0-1).");
 
-    const result = await prayer.getTimings(coords.lat, coords.lon, { method: ms.method, school: ms.school, date: req.query.date });
+    const result = await prayer.getTimings(coords.lat, coords.lon, { method: ms.method, school: ms.school, date: req.query.date, timezone: req.query.timezone });
     if (!result) return respondError(res, 502, "TIMINGS_FAILED", "Could not compute prayer timings.");
     return respond(res, result);
   } catch (e) {
@@ -63,10 +74,11 @@ router.get("/timingsByCity", async (req, res) => {
     const { city, country, method, school, date } = req.query;
     if (!city || !country) return respondError(res, 400, "MISSING_LOCATION", "Query parameters 'city' and 'country' are required.");
     if (!checkDateParam(req, res)) return;
+    if (!checkTimezoneParam(req, res)) return;
     const ms = parseMethodSchool(req.query);
     if (ms.error) return respondError(res, 400, ms.error, "Check 'method' (0-23) and 'school' (0-1).");
 
-    const result = await prayer.getTimingsByCity(city, country, { method: ms.method, school: ms.school, date });
+    const result = await prayer.getTimingsByCity(city, country, { method: ms.method, school: ms.school, date, timezone: req.query.timezone });
     if (!result) return respondError(res, 502, "TIMINGS_FAILED", "Could not compute prayer timings.");
     return respond(res, result);
   } catch (e) {
@@ -79,10 +91,11 @@ router.get("/timingsByAddress", async (req, res) => {
     const { address } = req.query;
     if (!address) return respondError(res, 400, "MISSING_ADDRESS", "Query parameter 'address' is required, e.g. 'Dhaka, Bangladesh'.");
     if (!checkDateParam(req, res)) return;
+    if (!checkTimezoneParam(req, res)) return;
     const ms = parseMethodSchool(req.query);
     if (ms.error) return respondError(res, 400, ms.error, "Check 'method' (0-23) and 'school' (0-1).");
 
-    const result = await prayer.getTimingsByAddress(address, { method: ms.method, school: ms.school, date: req.query.date });
+    const result = await prayer.getTimingsByAddress(address, { method: ms.method, school: ms.school, date: req.query.date, timezone: req.query.timezone });
     if (!result) return respondError(res, 502, "TIMINGS_FAILED", "Could not compute prayer timings.");
     return respond(res, result);
   } catch (e) {
@@ -128,15 +141,16 @@ router.get("/hijriCalendar", async (req, res) => {
   }
 });
 
-// Next prayer + countdown: /prayer/next?lat=&lon=
+// Next prayer + countdown: /prayer/next?lat=&lon=&timezone=Asia/Dhaka
 router.get("/next", async (req, res) => {
   try {
     const coords = parseCoords(req);
     if (!coords) return badCoords(res);
+    if (!checkTimezoneParam(req, res)) return;
     const ms = parseMethodSchool(req.query);
     if (ms.error) return respondError(res, 400, ms.error, "Check 'method' (0-23) and 'school' (0-1).");
 
-    const result = await prayer.getNextPrayer(coords.lat, coords.lon, { method: ms.method, school: ms.school });
+    const result = await prayer.getNextPrayer(coords.lat, coords.lon, { method: ms.method, school: ms.school, timezone: req.query.timezone });
     if (!result) return respondError(res, 502, "NEXT_FAILED", "Could not compute the next prayer.");
     return respond(res, result);
   } catch (e) {
@@ -157,7 +171,8 @@ router.get("/hijri", async (req, res) => {
     if (req.query.date && !isValidDateDDMMYYYY(req.query.date)) {
       return respondError(res, 400, "INVALID_DATE", "Date must be a real date in DD-MM-YYYY format.");
     }
-    const result = await prayer.gregorianToHijri(req.query.date);
+    if (!checkTimezoneParam(req, res)) return;
+    const result = await prayer.gregorianToHijri(req.query.date, req.query.timezone);
     if (!result) return respondError(res, 502, "CONVERSION_FAILED", "Could not convert date.");
     return respond(res, result);
   } catch (e) {

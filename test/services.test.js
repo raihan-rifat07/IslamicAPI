@@ -156,6 +156,49 @@ test("prayer: Dhaka timings, by city, by address, calendar, hijri calendar, next
   assert.ok(q.data.qibla.degrees > 275 && q.data.qibla.degrees < 280);
 });
 
+test("prayer timezone helpers: Dhaka date/minutes from a fixed instant", () => {
+  const d = new Date("2026-12-04T19:30:00.000Z"); // 01:30 Dec 5 in Dhaka
+  assert.equal(prayer.formatDateInTimezone("Asia/Dhaka", d), "05-12-2026");
+  assert.equal(prayer.minutesInTimezone("Asia/Dhaka", d), 90);
+  assert.equal(prayer.formatDateInTimezone("UTC", d), "04-12-2026");
+  assert.equal(prayer.isValidTimezone("Asia/Dhaka"), true);
+  assert.equal(prayer.isValidTimezone("Mars/Olympus"), false);
+  assert.equal(prayer.isValidTimezone(""), false);
+  assert.equal(prayer.isValidTimezone(null), false);
+});
+
+test("prayer: location date beats server date (Kiritimati UTC+14) + Dhaka next under TZ=UTC", async () => {
+  // Kiritimati is UTC+14: its date often differs from the UTC server date.
+  const k = await get("/api/v1/prayer/timings?lat=1.87&lon=-157.4");
+  assert.equal(k.data.timezone, "Pacific/Kiritimati");
+  const kParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Pacific/Kiritimati", day: "2-digit", month: "2-digit", year: "numeric" }).formatToParts(new Date());
+  const kDate = `${kParts.find((p) => p.type === "day").value}-${kParts.find((p) => p.type === "month").value}-${kParts.find((p) => p.type === "year").value}`;
+  assert.equal(k.data.date.gregorian, kDate);
+
+  // Dhaka next prayer: recompute independently from the returned timings
+  // + Dhaka "now", and require the API to agree (server runs on UTC here).
+  const next = await get("/api/v1/prayer/next?lat=23.8103&lon=90.4125");
+  assert.equal(next.data.timezone, "Asia/Dhaka");
+  const nowParts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(new Date());
+  const nowMin = Number(nowParts.find((p) => p.type === "hour").value) * 60 + Number(nowParts.find((p) => p.type === "minute").value);
+  const order = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
+  let expName = "Fajr", expMin = null, expTomorrow = true;
+  for (const name of order) {
+    const [h, m] = next.data.timings[name].split(":").map(Number);
+    if (h * 60 + m > nowMin) { expName = name; expMin = h * 60 + m - nowMin; expTomorrow = false; break; }
+  }
+  if (expTomorrow) { const [h, m] = next.data.timings.Fajr.split(":").map(Number); expMin = 24 * 60 - nowMin + h * 60 + m; }
+  assert.equal(next.data.next.name, expName);
+  assert.equal(next.data.next.tomorrow, expTomorrow);
+  assert.ok(Math.abs(next.data.next.in_minutes - expMin) <= 1, `in_minutes ${next.data.next.in_minutes} vs expected ${expMin}`);
+
+  // Explicit timezone param agrees; an invalid timezone is a 400.
+  const nextTz = await get("/api/v1/prayer/next?lat=23.8103&lon=90.4125&timezone=Asia/Dhaka");
+  assert.equal(nextTz.data.next.name, next.data.next.name);
+  await get("/api/v1/prayer/next?lat=23.8103&lon=90.4125&timezone=Mars/Olympus", 400);
+  await get("/api/v1/prayer/timings?lat=23.8103&lon=90.4125&timezone=Nope/Nowhere", 400);
+});
+
 test("prayer validation: bad date, bad coords, bad month are 400", async () => {
   await get("/api/v1/prayer/timings?lat=23.8&lon=90.4&date=99-99-2026", 400);
   await get("/api/v1/prayer/timings?lat=999&lon=90.4", 400);
