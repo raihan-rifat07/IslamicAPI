@@ -1,6 +1,6 @@
 {
   "name": "islamic-api",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Comprehensive Islamic resources API — Quran, audio recitation, prayer times, hadith, tafsir, asma-ul-husna and dua",
   "main": "server.js",
   "scripts": {
