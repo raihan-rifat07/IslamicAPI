@@ -1,45 +1,80 @@
-<div align="center">
+<!-- ==================== HEADER ==================== -->
 
-![IslamicAPI](docs/banner.png)
+<p align="center">
+  <img src="docs/banner.png" alt="IslamicAPI Banner">
+</p>
 
-**Quran, Hadith, prayer times, 99 Names and Dua — one open API, no key needed.**
+<h1 align="center">IslamicAPI</h1>
 
-[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=white)](https://nodejs.org)
-[![Express](https://img.shields.io/badge/Express-4.19-000000?logo=express&logoColor=white)](https://expressjs.com)
-[![Version](https://img.shields.io/badge/version-2.0.0-C9A15E)](https://github.com/raihan-rifat07/IslamicAPI/releases/tag/v2.0.0)
-[![No API key](https://img.shields.io/badge/API%20key-not%20required-067647)](#data-sources)
+<p align="center">
+  <strong>Quran, Hadith, prayer times, 99 Names and Dua — one open API, no key needed.</strong>
+</p>
 
-[API Reference](#api-reference) · [Quick Start](#quick-start) · [Deploy](#deploy)
+<p align="center">
+  Built with Node.js, Express, and Vanilla JavaScript.
+  <br>
+  Quran text and audio, prayer times, Qibla, Hijri calendar, hadith, tafsir, Asma-ul-Husna, and dua — aggregated from free public sources behind one clean interface.
+</p>
 
-</div>
+<p align="center">
+  <a href="https://github.com/raihan-rifat07/IslamicAPI">
+    <img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub">
+  </a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/github/stars/raihan-rifat07/IslamicAPI?style=for-the-badge&logo=github&label=Stars" alt="Stars">
+  <img src="https://img.shields.io/github/forks/raihan-rifat07/IslamicAPI?style=for-the-badge&logo=github&label=Forks" alt="Forks">
+  <img src="https://img.shields.io/github/issues/raihan-rifat07/IslamicAPI?style=for-the-badge&label=Issues" alt="Issues">
+  <img src="https://img.shields.io/github/last-commit/raihan-rifat07/IslamicAPI?style=for-the-badge&label=Last Commit" alt="Last Commit">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js">
+  <img src="https://img.shields.io/badge/Express-4.19-000000?style=flat-square&logo=express&logoColor=white" alt="Express">
+  <img src="https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="JavaScript">
+  <img src="https://img.shields.io/badge/version-2.0.0-C9A15E?style=flat-square" alt="Version 2.0.0">
+  <img src="https://img.shields.io/badge/API%20key-not%20required-067647?style=flat-square" alt="No API key required">
+</p>
+
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#data-sources">Data Sources</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#api-reference">API Reference</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#deployment">Deployment</a>
+</p>
 
 ---
 
-## Table of Contents
+## Screenshots
 
-- [What it does](#what-it-does)
-- [Features](#features)
-- [Data Sources](#data-sources)
-- [Quick Start](#quick-start)
-- [API Reference](#api-reference)
-- [Architecture](#architecture)
-- [How it works](#how-it-works)
-- [Rate Limits](#rate-limits)
-- [Deploy](#deploy)
-- [Testing](#testing)
-- [Limitations & Responsible Use](#limitations--responsible-use)
-- [Changelog](#changelog)
-- [Contributing](#contributing)
+![IslamicAPI social preview — dark green + gold, 1200×630](https://raw.githubusercontent.com/raihan-rifat07/IslamicAPI/main/public/assets/preview.png)
 
----
+The image above is the project's social preview card (`public/assets/preview.png`, 1200×630, dark green + gold).
 
-## What it does
+The web UI is a premium single-page app: an iOS-style floating action bar on mobile, Dhaka prayer times and Qibla on first open, hadith search with a section picker, and a hero that shows the ayah of the day.
 
-IslamicAPI aggregates free Islamic resources behind one clean interface — no API key needed. Quran (with audio recitation), prayer times, Qibla, Hijri calendar, hadith, tafsir, Asma-ul-Husna, and dua.
+> No public live demo is linked here — neither the Render service nor the Vercel deployment for this repo was reachable when this README was written (checked 2026-12-01). Deploy it yourself with the steps in [Deployment](#deployment).
 
-The web UI is a premium single-page app: an iOS-style floating action bar on mobile, Dhaka prayer times and Qibla on first open, hadith search with a section picker, and a hero that shows the ayah of the day. The social preview card lives at `public/assets/preview.png` (1200×630, dark green + gold).
+## Overview
 
----
+**IslamicAPI** aggregates free Islamic resources behind one clean interface — no API key needed. Quran (with audio recitation), prayer times, Qibla, Hijri calendar, hadith, tafsir, Asma-ul-Husna, and dua.
+
+### Project Highlights
+
+| Component | Technology |
+|---|---|
+| Backend | Node.js + Express |
+| Frontend | HTML, CSS, Vanilla JavaScript |
+| Cache | In-memory, 6-hour default TTL |
+| Rate Limit | 90 requests / minute per IP |
+| Data Model | Aggregation, not storage — almost no data of its own |
+| Deployment | Render / Railway, Vercel, Docker |
+| Testing | 22 unit + live integration tests |
 
 ## Features
 
@@ -87,8 +122,6 @@ Default reciter: `ar.alafasy` (Mishary Rashid Al-Afasy).
 | Daily bundle | Today's ayah + hadith + Name + Hijri date — deterministic, same for everyone all day (also powers the homepage hero) |
 | Tools | Zakat calculator — 2.5% above the gold nisab (85 g) |
 
----
-
 ## Data Sources
 
 | Feature | Source |
@@ -106,36 +139,63 @@ Default reciter: `ar.alafasy` (Mishary Rashid Al-Afasy).
 
 All sources are free and require no API key. Responses are cached in-memory (6-hour default TTL) to reduce upstream load.
 
----
+## Architecture
 
-## Quick Start
+```mermaid
+flowchart LR
+    UI["Web UI<br/>public/index.html<br/>hero ayah of the day<br/>prayer · hadith search · tools"]
+    APP["Express app<br/>src/app.js<br/>CORS · compression<br/>90 req/min limiter"]
+    ROUTES["routes/<br/>quran · qurancom · audio<br/>prayer · hadith · tafsir<br/>misc · daily · system"]
+    SVC["services/<br/>quran · qurancom · audio<br/>prayer · hadith · tafsir<br/>names · daily"]
+    CACHE["In-memory cache<br/>6h TTL<br/>helpers.js"]
+    LOCAL["Local logic<br/>Qibla great-circle<br/>daily seed<br/>zakat math"]
+    UP1["alquran.cloud<br/>Quran text"]
+    UP2["api.quran.com<br/>chapters · verses"]
+    UP3["api.aladhan.com<br/>prayer · Hijri"]
+    UP4["hadith-api<br/>10 collections"]
+    UP5["tafsir_api<br/>27+ editions"]
+    UP6["islamic.network CDN<br/>recitation audio"]
+    UP7["api.islamic.app<br/>99 Names"]
 
-### Requirements
-
-- Node.js 18+
-- npm
-- Internet access (all data comes from the free upstreams above)
-
-<details>
-<summary><strong>Install & run</strong></summary>
-
-```bash
-git clone https://github.com/raihan-rifat07/IslamicAPI.git
-cd IslamicAPI
-npm install
-npm start
-# UI   →  http://localhost:3000
-# API  →  http://localhost:3000/api/v1
+    UI --> APP
+    APP --> ROUTES
+    ROUTES --> SVC
+    SVC --> CACHE
+    SVC --> LOCAL
+    SVC --> UP1
+    SVC --> UP2
+    SVC --> UP3
+    SVC --> UP4
+    SVC --> UP5
+    SVC --> UP6
+    SVC --> UP7
 ```
 
-```bash
-npm test            # 22 unit + live integration tests
-docker compose up --build
+`api/index.js` is the Vercel serverless entry point wrapping the same Express app; `server.js` is the standalone entry.
+
+### How it works
+
+- **Aggregation, not storage.** The API holds almost no data of its own — surah metadata, reciter/bitrate rules, calculation methods, hadith book lists and the 22 duas are curated locally in `src/data/`; everything else is fetched from the free upstreams in the table above and cached in-memory for 6 hours.
+- **Two Quran sources.** alquran.cloud is the primary text source (Arabic + English + Bengali merged per ayah); api.quran.com is the second source for chapters, verses with Saheeh International translation, and the 20-resource tafsir catalogue.
+- **Qibla is local math.** Bearing and distance to the Kaaba are computed with a great-circle formula — no upstream call, so it works even when the prayer upstream is down.
+- **Daily bundle is seeded.** `GET /api/v1/daily` picks the ayah, hadith and Name from the day's date, so every visitor sees the same bundle all day.
+- **Strict validation.** Out-of-range ids return 400 instead of being silently clamped (v1 clamped surah 200 to 114). Editions are fetched once and cached, not three times per read.
+- **Rate limit is real.** 90 requests/minute per IP, with `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` headers and a `429 RATE_LIMIT_EXCEEDED` body.
+
+### Rate Limits
+
+Global: **90 requests / minute per IP**. Headers: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`.
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "RATE_LIMIT_EXCEEDED",
+    "message": "Too many requests. Slow down.",
+    "retry_after": 42
+  }
+}
 ```
-
-</details>
-
----
 
 ## API Reference
 
@@ -311,73 +371,94 @@ Query params on surah/ayah/juz: `en=false`, `bn=false` to skip a translation; `a
 | `429` | Rate limited — 90 req/min per IP |
 | `502` | An upstream source failed |
 
----
+## Technology Stack
 
-## Architecture
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=nodejs,express,js,html,css,vercel,docker,git,github" alt="Technology Stack">
+</p>
 
-```mermaid
-flowchart LR
-    UI["Web UI<br/>public/index.html<br/>hero ayah of the day<br/>prayer · hadith search · tools"]
-    APP["Express app<br/>src/app.js<br/>CORS · compression<br/>90 req/min limiter"]
-    ROUTES["routes/<br/>quran · qurancom · audio<br/>prayer · hadith · tafsir<br/>misc · daily · system"]
-    SVC["services/<br/>quran · qurancom · audio<br/>prayer · hadith · tafsir<br/>names · daily"]
-    CACHE["In-memory cache<br/>6h TTL<br/>helpers.js"]
-    LOCAL["Local logic<br/>Qibla great-circle<br/>daily seed<br/>zakat math"]
-    UP1["alquran.cloud<br/>Quran text"]
-    UP2["api.quran.com<br/>chapters · verses"]
-    UP3["api.aladhan.com<br/>prayer · Hijri"]
-    UP4["hadith-api<br/>10 collections"]
-    UP5["tafsir_api<br/>27+ editions"]
-    UP6["islamic.network CDN<br/>recitation audio"]
-    UP7["api.islamic.app<br/>99 Names"]
+| Technology | Purpose |
+|---|---|
+| Node.js 18+ | Backend runtime |
+| Express 4.19 | API framework |
+| HTML5 / CSS3 | Frontend structure and styling |
+| JavaScript | Frontend logic |
+| Vercel | Serverless deployment (`api/index.js`) |
+| Render / Railway | Standalone deployment (`server.js`) |
+| Docker | Containerized deployment |
+| node:test | Test runner (`test/services.test.js`) |
 
-    UI --> APP
-    APP --> ROUTES
-    ROUTES --> SVC
-    SVC --> CACHE
-    SVC --> LOCAL
-    SVC --> UP1
-    SVC --> UP2
-    SVC --> UP3
-    SVC --> UP4
-    SVC --> UP5
-    SVC --> UP6
-    SVC --> UP7
+## Installation
+
+### Requirements
+
+- Node.js 18+
+- npm
+- Internet access (all data comes from the free upstreams above)
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/raihan-rifat07/IslamicAPI.git
+cd IslamicAPI
 ```
 
-`api/index.js` is the Vercel serverless entry point wrapping the same Express app; `server.js` is the standalone entry.
+### 2. Install Dependencies
 
----
-
-## How it works
-
-- **Aggregation, not storage.** The API holds almost no data of its own — surah metadata, reciter/bitrate rules, calculation methods, hadith book lists and the 22 duas are curated locally in `src/data/`; everything else is fetched from the free upstreams in the table above and cached in-memory for 6 hours.
-- **Two Quran sources.** alquran.cloud is the primary text source (Arabic + English + Bengali merged per ayah); api.quran.com is the second source for chapters, verses with Saheeh International translation, and the 20-resource tafsir catalogue.
-- **Qibla is local math.** Bearing and distance to the Kaaba are computed with a great-circle formula — no upstream call, so it works even when the prayer upstream is down.
-- **Daily bundle is seeded.** `GET /api/v1/daily` picks the ayah, hadith and Name from the day's date, so every visitor sees the same bundle all day.
-- **Strict validation.** Out-of-range ids return 400 instead of being silently clamped (v1 clamped surah 200 to 114). Editions are fetched once and cached, not three times per read.
-- **Rate limit is real.** 90 requests/minute per IP, with `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` headers and a `429 RATE_LIMIT_EXCEEDED` body.
-
----
-
-## Rate Limits
-
-Global: **90 requests / minute per IP**. Headers: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`.
-
-```json
-{
-  "success": false,
-  "error": {
-    "code": "RATE_LIMIT_EXCEEDED",
-    "message": "Too many requests. Slow down.",
-    "retry_after": 42
-  }
-}
+```bash
+npm install
 ```
 
----
+### 3. Start the Server
 
-## Deploy
+```bash
+npm start
+# UI   →  http://localhost:3000
+# API  →  http://localhost:3000/api/v1
+```
+
+### 4. Run the Tests
+
+```bash
+npm test            # 22 unit + live integration tests
+```
+
+## Environment Variables
+
+The project needs no credentials by design — no API key, no secret, no environment variable is required to run it. All upstreams are free and keyless.
+
+## Project Structure
+
+```text
+IslamicAPI/
+├── api/
+│   └── index.js            # Vercel serverless entry point
+├── docs/
+│   └── banner.png          # README header banner
+├── public/
+│   ├── index.html          # Web UI (single-page app)
+│   └── assets/
+│       └── preview.png     # Social preview card (1200×630)
+├── src/
+│   ├── app.js              # Express app (CORS, compression, limiter)
+│   ├── data/               # Curated local data (surah meta, reciters, duas…)
+│   ├── routes/             # quran, qurancom, audio, prayer, hadith, tafsir, misc, daily, system
+│   └── services/           # quran, qurancom, audio, prayer, hadith, tafsir, names, daily
+├── test/
+│   └── services.test.js    # 22 unit + live integration tests
+├── .gitignore
+├── Dockerfile
+├── docker-compose.yml
+├── package.json
+├── README.md
+├── render.yaml
+├── server.js               # Standalone entry point
+└── vercel.json
+```
+
+> The structure above lists the top-level files confirmed in the repo plus the `src/` / `public/` paths named in this README. It was not re-verified against a fresh file listing at rewrite time.
+
+## Deployment
 
 ### Render / Railway
 
@@ -397,10 +478,6 @@ vercel --prod
 docker compose up --build
 ```
 
-> No public live demo is linked here — neither the Render service nor the Vercel deployment for this repo was reachable when this README was written (checked 2026-12-01). Deploy it yourself with the steps above.
-
----
-
 ## Testing
 
 ```bash
@@ -409,7 +486,7 @@ npm test
 
 `test/services.test.js` — **22 tests**, unit + live integration: Qibla from Dhaka (~278°, ~5170 km), ayah merging, dua collection (22 duas), hadith books (10), reciters (13), surah/juz/page/sajda/meta, search with no matches (200, empty), quran.com chapters/verses/tafsirs, audio playlists, prayer timings/calendar/next/qibla, hadith sections (Bukhari: 98), tafsir, names, zakat math (2,000,000 BDT at 12,500/g → 50,000 due), daily determinism, system stats counting real requests, out-of-range validation, unknown endpoint 404.
 
----
+> The test count and cases above are as documented in the previous README; the suite was not re-run during this cleanup (see the report).
 
 ## Limitations & Responsible Use
 
@@ -417,8 +494,6 @@ npm test
 - Translations and tafsir come from their respective sources — check the source for accuracy before quoting religious text in a publication.
 - Prayer times depend on the calculation method and coordinates you pass; defaults are not a substitute for your local mosque's timetable.
 - Only use the API for lawful, respectful purposes.
-
----
 
 ## Changelog
 
@@ -428,8 +503,6 @@ npm test
 
 No public roadmap is published yet. Suggestions and bug reports are welcome as GitHub issues — upstream source changes and wrapper fixes take priority.
 
----
-
 ## Contributing
 
 1. Fork the repo and create a branch for your change.
@@ -437,6 +510,22 @@ No public roadmap is published yet. Suggestions and bug reports are welcome as G
 3. Add or update tests in `test/` against the real upstream responses, not invented ones.
 4. Run `npm test` before opening a pull request.
 5. Never commit credentials; the project needs none by design.
+
+## License
+
+No license file is referenced in the current README, so no license is claimed here. Add a `LICENSE` file to the repo if you want to publish under a specific license.
+
+---
+
+<p align="center">
+  <strong>IslamicAPI</strong>
+  <br>
+  Quran, Hadith, prayer times, 99 Names and Dua — one open API, no key needed.
+  <br><br>
+  <a href="https://github.com/raihan-rifat07/IslamicAPI">GitHub Repository</a>
+  <br>
+  <sub>Built with Node.js · Express · Vanilla JavaScript</sub>
+</p>
 
 ---
 
