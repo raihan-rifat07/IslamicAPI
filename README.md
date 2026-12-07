@@ -512,8 +512,8 @@ No public roadmap is published yet. Suggestions and bug reports are welcome as G
 5. Never commit credentials; the project needs none by design.
 
 ## License
-
-No license file is referenced in the current README, so no license is claimed here. Add a `LICENSE` file to the repo if you want to publish under a specific license.
+Copyright (C) 2026 Raihan A. (raihan-rifat07).
+Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE for the full text.
 
 ---
 
