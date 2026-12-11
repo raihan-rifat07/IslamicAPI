@@ -24,6 +24,20 @@ app.disable("x-powered-by");
 app.use(cors({ origin: "*", methods: ["GET"], allowedHeaders: ["Content-Type"] }));
 app.use(comp({ level: 6 }));
 app.use(express.json({ limit: "128kb" }));
+// Express's extended query parser turns ?q[]=x / ?q[a]=b into arrays/objects,
+// which crashed handlers calling .trim()/.toLowerCase() on them (500/502 with
+// leaked internal messages). Every query value in this API is a plain string.
+app.use("/api", (req, res, next) => {
+  for (const v of Object.values(req.query)) {
+    if (typeof v !== "string") {
+      return res.status(400).json({
+        success: false,
+        error: { code: "INVALID_QUERY", message: "Query parameters must be plain string values." },
+      });
+    }
+  }
+  next();
+});
 app.use(express.static(path.join(__dirname, "..", "public"), { maxAge: "1h" }));
 
 const globalLimiter = new RateLimiter(60 * 1000, 90);
@@ -36,7 +50,7 @@ app.get(["/api", "/api/v1"], (req, res) => {
   res.json({
     success: true,
     name:    "IslamicAPI",
-    version: "2.0.0",
+    version: "2.0.1",
     author:  "raihan07",
     routes: {
       "GET /api/v1/daily":                       "Ayah + hadith + Name of the day (same all day)",
@@ -119,7 +133,27 @@ app.use("/api", (req, res) => {
   });
 });
 
+// Unknown non-API paths get the same JSON shape, not Express's HTML page.
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    error: { code: "NOT_FOUND", message: "Unknown endpoint. See /api/v1 for available routes." },
+  });
+});
+
 app.use((err, req, res, next) => {
+  // Body-parser errors carry their own status (400 malformed JSON,
+  // 413 oversize) — those are client errors, not 500s.
+  const status = err.status || err.statusCode;
+  if (status && status >= 400 && status < 500) {
+    return res.status(status).json({
+      success: false,
+      error: {
+        code: status === 413 ? "PAYLOAD_TOO_LARGE" : "INVALID_BODY",
+        message: status === 413 ? "Request body too large." : "Malformed request body.",
+      },
+    });
+  }
   console.error("[error]", err.stack || err.message);
   res.status(500).json({
     success: false,

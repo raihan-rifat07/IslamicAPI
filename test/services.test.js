@@ -75,9 +75,9 @@ async function get(path, expectStatus = 200) {
   return r.json();
 }
 
-test("api root lists v2.0.0 and new routes", async () => {
+test("api root lists v2.0.1 and new routes", async () => {
   const d = await get("/api/v1");
-  assert.equal(d.version, "2.0.0");
+  assert.equal(d.version, "2.0.1");
   assert.ok(d.routes["GET /api/v1/daily"]);
   assert.ok(d.routes["GET /api/v1/quran/page/:number"]);
   assert.ok(d.routes["GET /api/v1/hadith/:book/search?q="]);

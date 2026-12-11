@@ -20,6 +20,9 @@ router.get("/chapter/:number/verses", async (req, res) => {
     const num = intInRange(req.params.number, 1, 114);
     if (!num) return respondError(res, 400, "INVALID_CHAPTER", "Chapter number must be between 1 and 114.");
 
+    if (req.query.translation != null && !intInRange(req.query.translation, 1, 100000)) {
+      return respondError(res, 400, "INVALID_TRANSLATION", "Translation must be a numeric resource id, e.g. 20.");
+    }
     const result = await qurancom.getChapterVerses(num, { translation: req.query.translation });
     return respond(res, result);
   } catch (e) {

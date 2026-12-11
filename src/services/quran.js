@@ -31,8 +31,15 @@ async function getSurahMeta(number) {
 // Editions are static text — cache them for a day instead of hitting the
 // upstream 3x on every surah/juz/page read (v1 fetched uncached every time).
 async function fetchEdition(path) {
-  const data = await cachedGet(`${BASE}/${path}`, DAY);
-  return data?.data || null;
+  try {
+    const data = await cachedGet(`${BASE}/${path}`, DAY);
+    return data?.data || null;
+  } catch (e) {
+    // Upstream 404 = no such ayah/edition (e.g. surah 1 ayah 8) — callers
+    // already turn null into a 404; it must not surface as a 502.
+    if (e.response?.status === 404) return null;
+    throw e;
+  }
 }
 
 function mergeAyahs(editionResults, editionKeys) {
@@ -65,10 +72,10 @@ function editionCalls(kind, ref, opts) {
   const options    = opts || {};
   const arabicEd   = options.arabicEdition || DEFAULT_EDITIONS.arabic;
   const editionKeys = ["arabic"];
-  const calls        = [fetchEdition(`${kind}/${ref}/${arabicEd}`)];
+  const calls        = [fetchEdition(`${kind}/${ref}/${encodeURIComponent(arabicEd)}`)];
 
-  if (options.en !== false) { editionKeys.push("en"); calls.push(fetchEdition(`${kind}/${ref}/${options.enEdition || DEFAULT_EDITIONS.en}`)); }
-  if (options.bn !== false) { editionKeys.push("bn"); calls.push(fetchEdition(`${kind}/${ref}/${options.bnEdition || DEFAULT_EDITIONS.bn}`)); }
+  if (options.en !== false) { editionKeys.push("en"); calls.push(fetchEdition(`${kind}/${ref}/${encodeURIComponent(options.enEdition || DEFAULT_EDITIONS.en)}`)); }
+  if (options.bn !== false) { editionKeys.push("bn"); calls.push(fetchEdition(`${kind}/${ref}/${encodeURIComponent(options.bnEdition || DEFAULT_EDITIONS.bn)}`)); }
 
   return { editionKeys, calls };
 }
@@ -130,10 +137,10 @@ async function getAyahByNumber(globalNumber, opts) {
   const arabicEd = options.arabicEdition || DEFAULT_EDITIONS.arabic;
 
   const editionKeys = ["arabic"];
-  const calls        = [fetchEdition(`ayah/${globalNumber}/${arabicEd}`)];
+  const calls        = [fetchEdition(`ayah/${globalNumber}/${encodeURIComponent(arabicEd)}`)];
 
-  if (options.en !== false) { editionKeys.push("en"); calls.push(fetchEdition(`ayah/${globalNumber}/${options.enEdition || DEFAULT_EDITIONS.en}`)); }
-  if (options.bn !== false) { editionKeys.push("bn"); calls.push(fetchEdition(`ayah/${globalNumber}/${options.bnEdition || DEFAULT_EDITIONS.bn}`)); }
+  if (options.en !== false) { editionKeys.push("en"); calls.push(fetchEdition(`ayah/${globalNumber}/${encodeURIComponent(options.enEdition || DEFAULT_EDITIONS.en)}`)); }
+  if (options.bn !== false) { editionKeys.push("bn"); calls.push(fetchEdition(`ayah/${globalNumber}/${encodeURIComponent(options.bnEdition || DEFAULT_EDITIONS.bn)}`)); }
 
   const results = await Promise.all(calls);
   const base    = results[0];
@@ -208,7 +215,7 @@ async function getPage(number, opts) {
 async function getSajda(opts) {
   const options  = opts || {};
   const arabicEd = options.arabicEdition || DEFAULT_EDITIONS.arabic;
-  const data = await fetchEdition(`sajda/${arabicEd}`);
+  const data = await fetchEdition(`sajda/${encodeURIComponent(arabicEd)}`);
   const ayahs = data?.ayahs || [];
   return ayahs.map((a) => ({
     number:        a.number,
@@ -237,7 +244,7 @@ async function search(query, opts) {
   const edition = options.edition || (lang === "bn" ? DEFAULT_EDITIONS.bn : DEFAULT_EDITIONS.en);
 
   try {
-    const { data } = await http.get(`${BASE}/search/${encodeURIComponent(query)}/${surah}/${edition}`);
+    const { data } = await http.get(`${BASE}/search/${encodeURIComponent(query)}/${encodeURIComponent(surah)}/${encodeURIComponent(edition)}`);
     const matches  = data?.data?.matches || [];
     return matches.map((m) => ({
       number:        m.number,
@@ -266,8 +273,13 @@ async function listEditions(filters) {
   if (f.type)     params.push(`type=${encodeURIComponent(f.type)}`);
   if (params.length) path += `?${params.join("&")}`;
 
-  const data = await cachedGet(`${BASE}/${path}`, DAY);
-  return data?.data || [];
+  try {
+    const data = await cachedGet(`${BASE}/${path}`, DAY);
+    return data?.data || [];
+  } catch (e) {
+    if (e.response?.status === 404) return [];
+    throw e;
+  }
 }
 
 module.exports = {

@@ -38,7 +38,7 @@ async function getChapterVerses(chapter, opts) {
   const options = opts || {};
   const translation = options.translation || DEFAULT_TRANSLATION;
   const data = await cachedGet(
-    `${BASE}/verses/by_chapter/${chapter}?language=en&words=false&translations=${translation}&fields=text_uthmani`,
+    `${BASE}/verses/by_chapter/${chapter}?language=en&words=false&translations=${encodeURIComponent(translation)}&fields=text_uthmani&per_page=300`,
     DAY
   );
   const verses = data?.verses || [];
@@ -91,10 +91,16 @@ async function listTranslations(language) {
 }
 
 async function getTafsir(slug, surah, ayah) {
-  const data = await cachedGet(
-    `${BASE}/tafsirs/${encodeURIComponent(slug)}/by_ayah/${surah}:${ayah}`,
-    DAY
-  );
+  let data;
+  try {
+    data = await cachedGet(
+      `${BASE}/tafsirs/${encodeURIComponent(slug)}/by_ayah/${surah}:${ayah}`,
+      DAY
+    );
+  } catch (e) {
+    if (e.response?.status === 404) return null;
+    throw e;
+  }
   const t = data?.tafsir;
   if (!t) return null;
   const verseText = t.verses ? Object.values(t.verses)[0] : null;

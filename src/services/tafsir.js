@@ -27,8 +27,14 @@ async function listEditions() {
 }
 
 async function getTafsir(editionSlug, surah, ayah) {
-  const url = `${BASE}/${editionSlug}/${surah}/${ayah}.json`;
-  const { data } = await http.get(url);
+  const url = `${BASE}/${encodeURIComponent(editionSlug)}/${surah}/${ayah}.json`;
+  let data;
+  try {
+    ({ data } = await http.get(url));
+  } catch (e) {
+    if (e.response?.status === 404) return null;
+    throw e;
+  }
   if (!data) return null;
 
   return {

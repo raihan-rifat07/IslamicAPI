@@ -16,8 +16,8 @@ function isValidDateDDMMYYYY(s) {
 }
 
 function parseCoords(req) {
-  const lat = parseFloat(req.query.lat);
-  const lon = parseFloat(req.query.lon);
+  const lat = req.query.lat === "" || req.query.lat == null ? NaN : Number(req.query.lat);
+  const lon = req.query.lon === "" || req.query.lon == null ? NaN : Number(req.query.lon);
   if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
   return { lat, lon };
 }

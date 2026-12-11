@@ -3,7 +3,7 @@
 const axios = require("axios");
 const { randomBytes } = require("crypto");
 
-const VERSION = "2.0.0";
+const VERSION = "2.0.1";
 
 class LRUCache {
   constructor(max) {

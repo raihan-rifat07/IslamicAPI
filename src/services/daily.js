@@ -47,7 +47,7 @@ async function getDaily() {
   }
 
   const [ayah, hadithItem, name, hijri] = await Promise.all([
-    quran.getAyah(surahNumber, remaining, {}),
+    quran.getAyah(surahNumber, remaining, {}).catch(() => null),
     hadith.getHadith("bukhari", Math.floor(rand() * 7563) + 1, "eng").catch(() => null),
     names.getName(Math.floor(rand() * 99) + 1),
     prayer.gregorianToHijri().catch(() => null),

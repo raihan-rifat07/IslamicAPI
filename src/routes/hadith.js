@@ -3,7 +3,7 @@
 const router = require("express").Router();
 const hadith = require("../services/hadith");
 const { findBook } = require("../data/hadithBooks");
-const { respond, respondError, clamp } = require("../helpers");
+const { respond, respondError, clamp, intInRange } = require("../helpers");
 
 function unknownBook(res, book) {
   return respondError(res, 400, "INVALID_BOOK", `Unknown hadith book: '${book}'. See /hadith/books.`);
@@ -51,7 +51,10 @@ router.get("/:book/random", async (req, res) => {
 router.get("/:book/section/:number", async (req, res) => {
   try {
     if (!findBook(req.params.book)) return unknownBook(res, req.params.book);
-    const result = await hadith.getSection(req.params.book, req.params.number, req.query.lang);
+    const section = intInRange(req.params.number, 0, 1000);
+    if (section === null) return respondError(res, 400, "INVALID_SECTION", "Section number must be a non-negative integer.");
+    const result = await hadith.getSection(req.params.book, section, req.query.lang);
+    if (!result) return respondError(res, 404, "SECTION_NOT_FOUND", `Section ${section} not found in ${req.params.book}.`);
     return respond(res, result);
   } catch (e) {
     return respondError(res, 502, "SECTION_FETCH_FAILED", e.message);
@@ -61,7 +64,9 @@ router.get("/:book/section/:number", async (req, res) => {
 router.get("/:book/:number", async (req, res) => {
   try {
     if (!findBook(req.params.book)) return unknownBook(res, req.params.book);
-    const result = await hadith.getHadith(req.params.book, req.params.number, req.query.lang);
+    const number = intInRange(req.params.number, 1, 100000);
+    if (!number) return respondError(res, 400, "INVALID_NUMBER", "Hadith number must be a positive integer.");
+    const result = await hadith.getHadith(req.params.book, number, req.query.lang);
     if (!result) return respondError(res, 404, "HADITH_NOT_FOUND", `Hadith ${req.params.number} not found in ${req.params.book}.`);
     return respond(res, result);
   } catch (e) {

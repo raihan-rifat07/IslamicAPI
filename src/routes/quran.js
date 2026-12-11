@@ -136,6 +136,13 @@ router.get("/search", async (req, res) => {
 
 router.get("/editions", async (req, res) => {
   try {
+    const { format, type } = req.query;
+    if (format && !["text", "audio"].includes(format)) {
+      return respondError(res, 400, "INVALID_FORMAT", "Format filter must be 'text' or 'audio'.");
+    }
+    if (type && !["translation", "tafsir", "transliteration", "versebyverse", "quran"].includes(type)) {
+      return respondError(res, 400, "INVALID_TYPE", "Type filter must be translation, tafsir, transliteration, versebyverse or quran.");
+    }
     const list = await quran.listEditions({ format: req.query.format, language: req.query.language, type: req.query.type });
     return respond(res, { total: list.length, editions: list });
   } catch (e) {

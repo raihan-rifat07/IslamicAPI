@@ -63,14 +63,18 @@ router.get("/dua/:key", (req, res) => {
 // wealth above the gold nisab. Caller supplies the live gold price
 // per gram in their currency, e.g. ?wealth=500000&gold_price_per_gram=12500
 router.get("/tools/zakat", (req, res) => {
-  const wealth = parseFloat(req.query.wealth);
-  const goldPrice = parseFloat(req.query.gold_price_per_gram);
-  if (isNaN(wealth) || wealth < 0) return respondError(res, 400, "INVALID_WEALTH", "Query parameter 'wealth' (a number >= 0) is required.");
-  if (isNaN(goldPrice) || goldPrice <= 0) return respondError(res, 400, "INVALID_GOLD_PRICE", "Query parameter 'gold_price_per_gram' (a number > 0) is required.");
+  const wealth = Number(req.query.wealth);
+  const goldPrice = Number(req.query.gold_price_per_gram);
+  if (!Number.isFinite(wealth) || wealth < 0 || req.query.wealth == null || req.query.wealth === "") return respondError(res, 400, "INVALID_WEALTH", "Query parameter 'wealth' (a number >= 0) is required.");
+  if (!Number.isFinite(goldPrice) || goldPrice <= 0) return respondError(res, 400, "INVALID_GOLD_PRICE", "Query parameter 'gold_price_per_gram' (a number > 0) is required.");
+  const silverPrice = req.query.silver_price_per_gram != null ? Number(req.query.silver_price_per_gram) : null;
+  if (silverPrice !== null && (!Number.isFinite(silverPrice) || silverPrice <= 0)) return respondError(res, 400, "INVALID_SILVER_PRICE", "Query parameter 'silver_price_per_gram' must be a number > 0.");
   const currency = (req.query.currency || "").trim() || null;
 
   const nisabGold = 85 * goldPrice;
-  const nisabSilver = 595 * goldPrice;
+  // Silver nisab needs the SILVER price (595g of silver) — it was computed
+  // from the gold price, overstating it ~100x. Null unless caller supplies it.
+  const nisabSilver = silverPrice !== null ? 595 * silverPrice : null;
   const zakatDue = wealth >= nisabGold ? wealth * 0.025 : 0;
 
   return respond(res, {

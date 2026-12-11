@@ -40,7 +40,13 @@ async function getHadith(bookId, number, lang) {
   const edition = editionName(book.id, lang);
   const url     = `${BASE}/editions/${edition}/${number}.json`;
 
-  const { data } = await http.get(url);
+  let data;
+  try {
+    ({ data } = await http.get(url));
+  } catch (e) {
+    if (e.response?.status === 404) return null;
+    throw e;
+  }
   const item = data?.hadiths?.[0];
   if (!item) return null;
 
@@ -76,7 +82,13 @@ async function getSection(bookId, sectionNumber, lang) {
   const edition = editionName(book.id, lang);
   const url     = `${BASE}/editions/${edition}/sections/${sectionNumber}.json`;
 
-  const { data } = await http.get(url);
+  let data;
+  try {
+    ({ data } = await http.get(url));
+  } catch (e) {
+    if (e.response?.status === 404) return null;
+    throw e;
+  }
   const items = data?.hadiths || [];
 
   return {

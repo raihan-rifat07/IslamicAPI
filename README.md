@@ -345,7 +345,7 @@ Query params on surah/ayah/juz: `en=false`, `bn=false` to skip a translation; `a
     "currency": "BDT",
     "rate_percent": 2.5,
     "nisab_gold": 1062500,
-    "nisab_silver": 7437500,
+    "nisab_silver": null,
     "zakat_due": 50000,
     "zakat_payable": true,
     "note": "Zakat is 2.5% of wealth held for a full lunar year, due when wealth reaches the gold nisab (85g gold)."
@@ -484,7 +484,7 @@ docker compose up --build
 npm test
 ```
 
-`test/services.test.js` — **22 tests**, unit + live integration: Qibla from Dhaka (~278°, ~5170 km), ayah merging, dua collection (22 duas), hadith books (10), reciters (13), surah/juz/page/sajda/meta, search with no matches (200, empty), quran.com chapters/verses/tafsirs, audio playlists, prayer timings/calendar/next/qibla, hadith sections (Bukhari: 98), tafsir, names, zakat math (2,000,000 BDT at 12,500/g → 50,000 due), daily determinism, system stats counting real requests, out-of-range validation, unknown endpoint 404.
+`test/services.test.js` — **24 tests**, unit + live integration: Qibla from Dhaka (~278°, ~5170 km), ayah merging, dua collection (22 duas), hadith books (10), reciters (13), surah/juz/page/sajda/meta, search with no matches (200, empty), quran.com chapters/verses/tafsirs, audio playlists, prayer timings/calendar/next/qibla, hadith sections (Bukhari: 98), tafsir, names, zakat math (2,000,000 BDT at 12,500/g → 50,000 due), daily determinism, system stats counting real requests, out-of-range validation, unknown endpoint 404.
 
 > The test count and cases above are as documented in the previous README; the suite was not re-run during this cleanup (see the report).
 
